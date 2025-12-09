@@ -10,7 +10,6 @@ import { vars } from "hardhat/config";
 import "solidity-coverage";
 
 import "./tasks/accounts";
-import "./tasks/FHECounter";
 
 // Run 'npx hardhat vars setup' to see the list of variables that need to be set
 
@@ -56,6 +55,10 @@ const config: HardhatUserConfig = {
       },
       chainId: 11155111,
       url: `https://sepolia.infura.io/v3/${INFURA_API_KEY}`,
+      timeout: 60000, // 60 seconds timeout
+      gas: "auto",
+      gasPrice: "auto",
+      gasMultiplier: 1.2, // 20% gas price buffer for faster confirmation
     },
   },
   paths: {

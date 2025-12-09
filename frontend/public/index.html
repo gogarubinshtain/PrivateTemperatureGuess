@@ -1,0 +1,1510 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🌡️ Private Temperature Guess • ZAMA FHE Game</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+            :root {
+              --bg-space: #0a0014;
+              --bg-panel: #140828;
+              --accent-hot: #ff3366;
+              --accent-warm: #ff9933;
+              --accent-cold: #3399ff;
+              --accent-glow: #9d4edd;
+              --text-primary: #f0f0ff;
+              --text-muted: #a8a8ca;
+              --border-active: rgba(157, 78, 221, 0.5);
+              --success: #00ff88;
+              --warning: #ffbb00;
+            }
+
+            * {
+              margin: 0;
+              padding: 0;
+              box-sizing: border-box;
+            }
+
+      @keyframes stars-drift {
+              from {
+                transform: translateY(0);
+              }
+              to {
+                transform: translateY(-100px);
+              }
+            }
+
+            @keyframes glow-pulse {
+              0%,
+              100% {
+                filter: drop-shadow(0 0 8px var(--accent-glow));
+              }
+              50% {
+                filter: drop-shadow(0 0 16px var(--accent-glow));
+              }
+            }
+
+            @keyframes temp-scan {
+              0% {
+                transform: translateX(-100%);
+              }
+              100% {
+                transform: translateX(200%);
+              }
+            }
+
+            body {
+              font-family: "Space Grotesk", sans-serif;
+              background: var(--bg-space);
+              color: var(--text-primary);
+              min-height: 100vh;
+              position: relative;
+              overflow-x: hidden;
+            }
+
+            /* Animated starfield background */
+            body::before {
+              content: "";
+              position: fixed;
+              top: 0;
+              left: 0;
+              width: 100%;
+              height: 200%;
+              background-image: radial-gradient(2px 2px at 20% 30%, white, transparent),
+                radial-gradient(1px 1px at 60% 70%, #9d4edd, transparent),
+                radial-gradient(1px 1px at 50% 50%, white, transparent),
+                radial-gradient(1px 1px at 80% 10%, white, transparent),
+                radial-gradient(2px 2px at 90% 60%, #9d4edd, transparent),
+                radial-gradient(1px 1px at 33% 80%, white, transparent);
+              background-size: 200% 200%;
+              animation: stars-drift 120s linear infinite;
+              opacity: 0.6;
+              pointer-events: none;
+              z-index: 0;
+            }
+
+            .container {
+              max-width: 1400px;
+              margin: 0 auto;
+              padding: 30px 20px;
+              position: relative;
+              z-index: 1;
+            }
+
+            /* Header */
+            .header {
+              background: linear-gradient(135deg, rgba(157, 78, 221, 0.1), rgba(99, 102, 241, 0.1));
+              border: 2px solid var(--border-active);
+              border-radius: 24px;
+              padding: 24px 32px;
+              margin-bottom: 32px;
+              backdrop-filter: blur(10px);
+              display: flex;
+              justify-content: space-between:
+              align-items: center;
+              flex-wrap: wrap;
+              gap: 20px;
+              box-shadow: 0 8px 32px rgba(157, 78, 221, 0.2);
+            }
+
+            .logo {
+              font-size: 28px;
+              font-weight: 700;
+              background: linear-gradient(135deg, #9d4edd, #c77dff);
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+              letter-spacing: 1px;
+            }
+
+            .header-right {
+              display: flex;
+              gap: 16px;
+              align-items: center;
+              flex-wrap: wrap;
+            }
+
+            .badge {
+              padding: 8px 16px;
+              background: rgba(157, 78, 221, 0.15);
+              border: 1px solid rgba(157, 78, 221, 0.4);
+              border-radius: 12px;
+              font-size: 13px;
+              font-family: "JetBrains Mono", monospace;
+              color: var(--text-muted);
+            }
+
+            .btn {
+              padding: 12px 24px;
+              border-radius: 12px;
+              border: 2px solid var(--accent-glow);
+              background: linear-gradient(135deg, rgba(157, 78, 221, 0.2), rgba(99, 102, 241, 0.2));
+              color: var(--text-primary);
+              font-weight: 600;
+              font-size: 14px;
+              cursor: pointer;
+              transition: all 0.3s;
+              font-family: "Space Grotesk", sans-serif;
+              position: relative;
+              overflow: hidden;
+            }
+
+            .btn::before {
+              content: "";
+              position: absolute;
+              top: 50%;
+              left: 50%;
+              width: 0;
+              height: 0;
+              border-radius: 50%;
+              background: rgba(255, 255, 255, 0.1);
+              transform: translate(-50%, -50%);
+              transition: width 0.6s, height 0.6s;
+            }
+
+            .btn:hover::before {
+              width: 300px;
+              height: 300px;
+            }
+
+            .btn:hover {
+              border-color: #c77dff;
+              box-shadow: 0 0 20px rgba(157, 78, 221, 0.5);
+              transform: translateY(-2px);
+            }
+
+            .btn-primary {
+              background: linear-gradient(135deg, #9d4edd, #c77dff);
+              border-color: #c77dff;
+            }
+
+            .btn:disabled {
+              opacity: 0.4;
+              cursor: not-allowed;
+              transform: none !important;
+            }
+
+            /* Game State Indicator */
+            .game-state {
+              text-align: center;
+              margin-bottom: 32px;
+            }
+
+            .state-display {
+              display: inline-block;
+              padding: 16px 32px;
+              background: linear-gradient(135deg, rgba(157, 78, 221, 0.15), rgba(99, 102, 241, 0.15));
+              border: 2px solid var(--border-active);
+              border-radius: 20px;
+              font-size: 18px;
+              font-weight: 700;
+              animation: glow-pulse 3s infinite;
+            }
+
+            .state-active {
+              border-color: var(--success);
+              color: var(--success);
+            }
+
+            .state-ended {
+              border-color: var(--warning);
+              color: var(--warning);
+            }
+
+            /* Main Grid */
+            .grid {
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 24px;
+              margin-bottom: 32px;
+            }
+
+            @media (max-width: 968px) {
+              .grid {
+                grid-template-columns: 1fr;
+              }
+            }
+
+            /* Card */
+            .card {
+              background: linear-gradient(135deg, rgba(20, 8, 40, 0.9), rgba(30, 12, 50, 0.9));
+              border: 2px solid var(--border-active);
+              border-radius: 24px;
+              padding: 28px;
+              backdrop-filter: blur(10px);
+              box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            }
+
+            .card-title {
+              font-size: 20px;
+              font-weight: 700;
+              margin-bottom: 20px;
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              color: #c77dff;
+            }
+
+            .card-title::before {
+              content: "▸";
+              font-size: 24px;
+            }
+
+            /* Temperature Display */
+            .temp-display {
+              background: radial-gradient(circle, rgba(157, 78, 221, 0.1), transparent);
+              border: 3px dashed var(--border-active);
+              border-radius: 20px;
+              padding: 40px;
+              text-align: center;
+              margin-bottom: 24px;
+              position: relative;
+              overflow: hidden;
+            }
+
+            .temp-display::before {
+              content: "";
+              position: absolute;
+              top: 0;
+              left: -100%;
+              width: 100%;
+              height: 100%;
+              background: linear-gradient(90deg, transparent, rgba(157, 78, 221, 0.2), transparent);
+              animation: temp-scan 3s infinite;
+            }
+
+            .temp-value {
+              font-size: 56px;
+              font-weight: 700;
+              font-family: "JetBrains Mono", monospace;
+              background: linear-gradient(135deg, #9d4edd, #c77dff, #7b2cbf);
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+              position: relative;
+              z-index: 1;
+            }
+
+            .temp-label {
+              font-size: 13px;
+              color: var(--text-muted);
+              margin-top: 8px;
+              text-transform: uppercase;
+              letter-spacing: 2px;
+            }
+
+            /* Form */
+            .form-group {
+              margin-bottom: 20px;
+            }
+
+            label {
+              display: block;
+              font-size: 13px;
+              font-weight: 600;
+              color: var(--text-muted);
+              margin-bottom: 8px;
+              text-transform: uppercase;
+              letter-spacing: 1px;
+            }
+
+            input[type="number"] {
+              width: 100%;
+              padding: 14px 18px;
+              background: rgba(10, 0, 20, 0.7);
+              border: 2px solid var(--border-active);
+              border-radius: 12px;
+              color: var(--text-primary);
+              font-size: 16px;
+              font-family: "JetBrains Mono", monospace;
+              outline: none;
+              transition: all 0.3s;
+            }
+
+            input:focus {
+              border-color: #c77dff;
+              box-shadow: 0 0 16px rgba(157, 78, 221, 0.3);
+            }
+
+            /* Result Display */
+            .result-box {
+              background: linear-gradient(135deg, rgba(10, 0, 20, 0.9), rgba(20, 8, 40, 0.9));
+              border: 2px solid var(--border-active);
+              border-radius: 16px;
+              padding: 24px;
+              margin: 20px 0;
+              text-align: center;
+              min-height: 120px;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              gap: 12px;
+            }
+
+            .result-hot {
+              border-color: var(--accent-hot);
+              background: linear-gradient(135deg, rgba(255, 51, 102, 0.1), rgba(255, 51, 102, 0.05));
+              box-shadow: 0 0 24px rgba(255, 51, 102, 0.3);
+            }
+
+            .result-warm {
+              border-color: var(--accent-warm);
+              background: linear-gradient(135deg, rgba(255, 153, 51, 0.1), rgba(255, 153, 51, 0.05));
+              box-shadow: 0 0 24px rgba(255, 153, 51, 0.3);
+            }
+
+            .result-cold {
+              border-color: var(--accent-cold);
+              background: linear-gradient(135deg, rgba(51, 153, 255, 0.1), rgba(51, 153, 255, 0.05));
+              box-shadow: 0 0 24px rgba(51, 153, 255, 0.3);
+            }
+
+            .result-icon {
+              font-size: 48px;
+            }
+
+            .result-text {
+              font-size: 24px;
+              font-weight: 700;
+            }
+
+            .result-subtitle {
+              font-size: 14px;
+              color: var(--text-muted);
+            }
+
+            /* Handle Display */
+            .handle-box {
+              background: rgba(10, 0, 20, 0.8);
+              border: 1px solid var(--border-active);
+              border-radius: 10px;
+              padding: 14px;
+              font-family: "JetBrains Mono", monospace;
+              font-size: 11px;
+              color: var(--text-muted);
+              word-break: break-all;
+              min-height: 50px;
+              margin-bottom: 16px;
+            }
+
+            /* Info Grid */
+            .info-grid {
+              display: grid;
+              gap: 12px;
+            }
+
+            .info-row {
+              display: grid;
+              grid-template-columns: 140px 1fr;
+              gap: 12px;
+              padding: 12px;
+              background: rgba(10, 0, 20, 0.5);
+              border-radius: 10px;
+              border: 1px solid rgba(157, 78, 221, 0.2);
+            }
+
+            .info-label {
+              font-size: 12px;
+              color: var(--text-muted);
+              font-weight: 600;
+            }
+
+            .info-value {
+              font-family: "JetBrains Mono", monospace;
+              color: var(--text-primary);
+              font-size: 13px;
+              word-break: break-all;
+            }
+
+            /* Action Row */
+            .action-row {
+              display: flex;
+              gap: 12px;
+              flex-wrap: wrap;
+              margin-top: 20px;
+            }
+
+            .action-row .btn {
+              flex: 1;
+              min-width: 140px;
+            }
+
+            /* Tabs */
+            .tabs {
+              display: flex;
+              gap: 12px;
+              margin-bottom: 24px;
+              overflow-x: auto;
+            }
+
+            .tab {
+              padding: 12px 24px;
+              background: rgba(20, 8, 40, 0.6);
+              border: 2px solid rgba(157, 78, 221, 0.3);
+              border-radius: 12px;
+              color: var(--text-muted);
+              cursor: pointer;
+              font-weight: 600;
+              transition: all 0.3s;
+              white-space: nowrap;
+            }
+
+            .tab.active {
+              background: linear-gradient(135deg, rgba(157, 78, 221, 0.3), rgba(99, 102, 241, 0.3));
+              border-color: var(--accent-glow);
+              color: var(--text-primary);
+              box-shadow: 0 0 16px rgba(157, 78, 221, 0.3);
+            }
+
+            .section-hidden {
+              display: none;
+            }
+
+            /* Terminal Log */
+            .terminal {
+              background: rgba(10, 0, 20, 0.95);
+              border: 2px solid var(--border-active);
+              border-radius: 16px;
+              padding: 20px;
+              max-height: 400px;
+              overflow-y: auto;
+              font-family: "JetBrains Mono", monospace;
+              font-size: 12px;
+              margin-top: 32px;
+            }
+
+            .terminal-header {
+              color: var(--accent-glow);
+              border-bottom: 1px solid var(--border-active);
+              padding-bottom: 10px;
+              margin-bottom: 10px;
+              font-weight: 700;
+              letter-spacing: 2px;
+            }
+
+            .log-entry {
+              padding: 5px 0;
+              border-bottom: 1px solid rgba(157, 78, 221, 0.1);
+              display: flex;
+              gap: 10px;
+            }
+
+            .log-time {
+              color: var(--accent-glow);
+              min-width: 80px;
+            }
+
+            .log-info {
+              color: var(--text-muted);
+            }
+
+            .log-success {
+              color: var(--success);
+              font-weight: 600;
+            }
+
+            .log-error {
+              color: var(--accent-hot);
+              font-weight: 600;
+            }
+
+            .log-warning {
+              color: var(--warning);
+            }
+
+            /* Footer */
+            .footer {
+              text-align: center;
+              padding: 32px;
+              color: var(--text-muted);
+              font-size: 13px;
+              opacity: 0.7;
+            }
+
+            /* Scrollbar */
+            ::-webkit-scrollbar {
+              width: 10px;
+            }
+
+            ::-webkit-scrollbar-track {
+              background: rgba(10, 0, 20, 0.5);
+            }
+
+            ::-webkit-scrollbar-thumb {
+              background: var(--accent-glow);
+              border-radius: 5px;
+            }
+
+            ::-webkit-scrollbar-thumb:hover {
+              background: #c77dff;
+            }
+
+            /* Owner Section */
+            .owner-badge {
+              display: inline-block;
+              padding: 6px 12px;
+              background: linear-gradient(135deg, rgba(255, 187, 0, 0.2), rgba(255, 153, 51, 0.2));
+              border: 1px solid var(--warning);
+              border-radius: 8px;
+              color: var(--warning);
+              font-weight: 700;
+              font-size: 11px;
+            }
+
+            .alert-box {
+              background: rgba(255, 187, 0, 0.1);
+              border: 1px solid rgba(255, 187, 0, 0.3);
+              border-radius: 12px;
+              padding: 16px;
+              margin-bottom: 20px;
+              font-size: 13px;
+              color: var(--warning);
+            }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- Header -->
+      <div class="header">
+        <div class="logo">🌡️ PRIVATE TEMPERATURE GUESS</div>
+        <div class="header-right">
+          <div class="badge" id="network-badge">Network: —</div>
+          <div class="badge" id="account-badge">Account: —</div>
+          <button class="btn btn-primary" id="btn-connect">Connect Wallet</button>
+        </div>
+      </div>
+
+      <!-- Game State -->
+      <div class="game-state">
+        <div class="state-display" id="game-state">Loading...</div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <div class="tab active" id="tab-play">🎮 Play Game</div>
+        <div class="tab" id="tab-owner">👑 Owner Controls</div>
+        <div class="tab" id="tab-info">📊 Game Info</div>
+      </div>
+
+      <!-- Play Section -->
+      <section id="section-play">
+        <div class="grid">
+          <!-- Submit Guess Card -->
+          <div class="card">
+            <h3 class="card-title">Submit Your Temperature Guess</h3>
+
+            <div class="temp-display">
+              <div class="temp-value" id="guess-display">?</div>
+              <div class="temp-label">YOUR SECRET GUESS (°C)</div>
+            </div>
+
+            <div class="form-group">
+              <label>🌡️ Enter Temperature (0-100°C)</label>
+              <input type="number" id="input-guess" min="0" max="100" value="50" />
+            </div>
+
+            <button class="btn btn-primary" id="btn-submit-guess" style="width: 100%">🔐 Encrypt & Submit Guess</button>
+
+            <div class="form-group" style="margin-top: 20px">
+              <label>📋 Your Encrypted Guess Handle</label>
+              <div class="handle-box" id="guess-handle">—</div>
+            </div>
+          </div>
+
+          <!-- Check Result Card -->
+          <div class="card">
+            <h3 class="card-title">Check Your Result</h3>
+
+            <div class="result-box" id="result-display">
+              <div class="result-icon">🔍</div>
+              <div class="result-text">No result yet</div>
+              <div class="result-subtitle">Submit guess and calculate result</div>
+            </div>
+
+            <div class="action-row">
+              <button class="btn" id="btn-calculate">⚙️ Calculate Result</button>
+              <button class="btn" id="btn-decrypt">🔓 Decrypt Result</button>
+            </div>
+
+            <div class="form-group" style="margin-top: 20px">
+              <label>📋 Category Result Handle</label>
+              <div class="handle-box" id="category-handle">—</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Owner Section -->
+      <section id="section-owner" class="section-hidden">
+        <div class="alert-box">⚠️ Owner-only controls for managing the game</div>
+
+        <div class="grid">
+          <!-- Setup Card -->
+          <div class="card">
+            <h3 class="card-title">Game Setup</h3>
+
+            <div class="form-group">
+              <label>🎯 Target Temperature (0-100°C)</label>
+              <input type="number" id="input-target" min="0" max="100" value="72" />
+            </div>
+
+            <button class="btn btn-primary" id="btn-set-target" style="width: 100%; margin-bottom: 12px">
+              🔐 Set Target Temperature
+            </button>
+
+            <button class="btn" id="btn-start-game" style="width: 100%">🚀 Start Game</button>
+
+            <div class="form-group" style="margin-top: 20px">
+              <label>📋 Target Temperature Handle</label>
+              <div class="handle-box" id="target-handle">—</div>
+            </div>
+          </div>
+
+          <!-- Management Card -->
+          <div class="card">
+            <h3 class="card-title">Game Management</h3>
+
+            <div class="action-row" style="margin-top: 0; flex-direction: column">
+              <button class="btn" id="btn-calculate-all">⚙️ Calculate All Results</button>
+              <button class="btn" id="btn-end-game">🏁 End Game</button>
+              <button class="btn" id="btn-publish-target">📢 Publish Target</button>
+              <button class="btn" id="btn-reset-game">🔄 Reset Game</button>
+            </div>
+
+            <div class="form-group" style="margin-top: 20px">
+              <label>👤 Check User (Address)</label>
+              <input type="text" id="input-user-address" placeholder="0x..." />
+            </div>
+
+            <div class="action-row">
+              <button class="btn" id="btn-get-user-guess">📋 Get Guess</button>
+              <button class="btn" id="btn-get-user-category">📊 Get Category</button>
+            </div>
+
+            <div class="handle-box" id="owner-result">—</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Info Section -->
+      <section id="section-info" class="section-hidden">
+        <div class="card">
+          <h3 class="card-title">Game Information & Stats</h3>
+
+          <div class="info-grid">
+            <div class="info-row">
+              <div class="info-label">Contract:</div>
+              <div class="info-value" id="info-contract">—</div>
+            </div>
+            <div class="info-row">
+              <div class="info-label">Owner:</div>
+              <div class="info-value" id="info-owner">—</div>
+            </div>
+            <div class="info-row">
+              <div class="info-label">Your Account:</div>
+              <div class="info-value" id="info-account">—</div>
+            </div>
+            <div class="info-row">
+              <div class="info-label">Game State:</div>
+              <div class="info-value" id="info-state">—</div>
+            </div>
+            <div class="info-row">
+              <div class="info-label">Target Set:</div>
+              <div class="info-value" id="info-target-set">—</div>
+            </div>
+            <div class="info-row">
+              <div class="info-label">Participants:</div>
+              <div class="info-value" id="info-participants">—</div>
+            </div>
+            <div class="info-row">
+              <div class="info-label">Winner Found:</div>
+              <div class="info-value" id="info-winner">—</div>
+            </div>
+            <div class="info-row">
+              <div class="info-label">HOT Threshold:</div>
+              <div class="info-value">≤ 5°C</div>
+            </div>
+            <div class="info-row">
+              <div class="info-label">WARM Threshold:</div>
+              <div class="info-value">5-15°C</div>
+            </div>
+            <div class="info-row">
+              <div class="info-label">VERY COLD:</div>
+              <div class="info-value">> 15°C</div>
+            </div>
+          </div>
+
+          <button class="btn" id="btn-refresh-info" style="width: 100%; margin-top: 20px">🔄 Refresh Info</button>
+        </div>
+      </section>
+
+      <!-- Terminal Log -->
+      <div class="terminal">
+        <div class="terminal-header">>>> SYSTEM LOG</div>
+        <div id="log-container">
+          <div class="log-entry">
+            <span class="log-time">[INIT]</span>
+            <span class="log-info">System initialized • Waiting for wallet connection...</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer">
+        ZAMA FHEVM • Private Temperature Guess Game • Contract: 0x11d43Eb8676917EB21116383A92176f20d889f84
+      </div>
+    </div>
+
+    <script type="module">
+      import { BrowserProvider, Contract, getAddress } from "https://cdn.jsdelivr.net/npm/ethers@6.15.0/+esm";
+      import {
+        initSDK,
+        createInstance,
+        SepoliaConfig,
+        generateKeypair,
+      } from "https://cdn.zama.org/relayer-sdk-js/0.3.0-5/relayer-sdk-js.js";
+
+      // ===== CONFIG =====
+      const CONFIG = {
+        CONTRACT_ADDRESS: "0x11d43Eb8676917EB21116383A92176f20d889f84",
+        RELAYER_URL: "https://relayer.testnet.zama.org",
+        GATEWAY_URL: "https://gateway.testnet.zama.org",
+        CHAIN_ID_HEX: "0xaa36a7",
+        NETWORK_NAME: "Sepolia",
+      };
+
+      // ===== ABI =====
+      const ABI = [
+        // View functions
+        { inputs: [], name: "owner", outputs: [{ type: "address" }], stateMutability: "view", type: "function" },
+        { inputs: [], name: "state", outputs: [{ type: "uint8" }], stateMutability: "view", type: "function" },
+        { inputs: [], name: "winner", outputs: [{ type: "address" }], stateMutability: "view", type: "function" },
+        { inputs: [], name: "winnerFound", outputs: [{ type: "bool" }], stateMutability: "view", type: "function" },
+        {
+          inputs: [],
+          name: "getCurrentState",
+          outputs: [{ type: "string" }],
+          stateMutability: "view",
+          type: "function",
+        },
+        {
+          inputs: [],
+          name: "getParticipantCount",
+          outputs: [{ type: "uint256" }],
+          stateMutability: "view",
+          type: "function",
+        },
+        {
+          inputs: [{ name: "user", type: "address" }],
+          name: "hasGuessed",
+          outputs: [{ type: "bool" }],
+          stateMutability: "view",
+          type: "function",
+        },
+        {
+          inputs: [{ name: "user", type: "address" }],
+          name: "hasResult",
+          outputs: [{ type: "bool" }],
+          stateMutability: "view",
+          type: "function",
+        },
+        {
+          inputs: [],
+          name: "getMyGuessHandle",
+          outputs: [{ type: "bytes32" }],
+          stateMutability: "view",
+          type: "function",
+        },
+        {
+          inputs: [],
+          name: "getMyCategoryHandle",
+          outputs: [{ type: "bytes32" }],
+          stateMutability: "view",
+          type: "function",
+        },
+        {
+          inputs: [],
+          name: "getTargetHandle",
+          outputs: [{ type: "bytes32" }],
+          stateMutability: "view",
+          type: "function",
+        },
+        {
+          inputs: [{ name: "user", type: "address" }],
+          name: "getGuessHandleFor",
+          outputs: [{ type: "bytes32" }],
+          stateMutability: "view",
+          type: "function",
+        },
+        {
+          inputs: [{ name: "user", type: "address" }],
+          name: "getCategoryHandleFor",
+          outputs: [{ type: "bytes32" }],
+          stateMutability: "view",
+          type: "function",
+        },
+        {
+          inputs: [],
+          name: "getGameInfo",
+          outputs: [
+            { name: "participantCount", type: "uint256" },
+            { name: "currentState", type: "string" },
+            { name: "targetIsSet", type: "bool" },
+            { name: "hasWinner", type: "bool" },
+            { name: "winnerAddress", type: "address" },
+          ],
+          stateMutability: "view",
+          type: "function",
+        },
+        {
+          inputs: [],
+          name: "getCategoryThresholds",
+          outputs: [
+            { name: "hotThreshold", type: "uint32" },
+            { name: "warmThreshold", type: "uint32" },
+          ],
+          stateMutability: "pure",
+          type: "function",
+        },
+
+        // Write functions
+        {
+          inputs: [
+            { name: "encryptedTarget", type: "bytes32" },
+            { name: "proof", type: "bytes" },
+          ],
+          name: "setTargetTemperature",
+          outputs: [],
+          stateMutability: "nonpayable",
+          type: "function",
+        },
+        { inputs: [], name: "startGame", outputs: [], stateMutability: "nonpayable", type: "function" },
+        {
+          inputs: [
+            { name: "encryptedGuess", type: "bytes32" },
+            { name: "proof", type: "bytes" },
+          ],
+          name: "submitGuess",
+          outputs: [],
+          stateMutability: "nonpayable",
+          type: "function",
+        },
+        {
+          inputs: [{ name: "user", type: "address" }],
+          name: "calculateResult",
+          outputs: [],
+          stateMutability: "nonpayable",
+          type: "function",
+        },
+        { inputs: [], name: "calculateAllResults", outputs: [], stateMutability: "nonpayable", type: "function" },
+        {
+          inputs: [{ name: "user", type: "address" }],
+          name: "publishCategory",
+          outputs: [],
+          stateMutability: "nonpayable",
+          type: "function",
+        },
+        {
+          inputs: [],
+          name: "publishTargetTemperature",
+          outputs: [],
+          stateMutability: "nonpayable",
+          type: "function",
+        },
+        { inputs: [], name: "publishMyGuess", outputs: [], stateMutability: "nonpayable", type: "function" },
+        { inputs: [], name: "endGame", outputs: [], stateMutability: "nonpayable", type: "function" },
+        { inputs: [], name: "resetGame", outputs: [], stateMutability: "nonpayable", type: "function" },
+      ];
+
+      // ===== STATE =====
+      let provider, signer, contract, relayer, currentAccount, contractOwner;
+
+      // ===== DOM ELEMENTS =====
+      const $ = (id) => document.getElementById(id);
+
+      // ===== LOGGING =====
+      const logContainer = $("log-container");
+
+      function log(msg, type = "info") {
+        const time = new Date().toLocaleTimeString();
+        const entry = document.createElement("div");
+        entry.className = "log-entry";
+        entry.innerHTML = `
+          <span class="log-time">[${time}]</span>
+          <span class="log-${type}">${msg}</span>
+        `;
+        logContainer.appendChild(entry);
+        logContainer.parentElement.scrollTop = logContainer.parentElement.scrollHeight;
+        console.log(`[${type.toUpperCase()}] ${msg}`);
+      }
+
+      // ===== HELPERS =====
+      const short = (addr) => (addr ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : "—");
+
+      // ===== TAB SWITCHING =====
+      const tabs = { play: $("tab-play"), owner: $("tab-owner"), info: $("tab-info") };
+      const sections = {
+        play: $("section-play"),
+        owner: $("section-owner"),
+        info: $("section-info"),
+      };
+
+      function switchTab(tab) {
+        Object.values(tabs).forEach((t) => t.classList.remove("active"));
+        Object.values(sections).forEach((s) => s.classList.add("section-hidden"));
+
+        tabs[tab].classList.add("active");
+        sections[tab].classList.remove("section-hidden");
+      }
+
+      tabs.play.onclick = () => switchTab("play");
+      tabs.owner.onclick = () => switchTab("owner");
+      tabs.info.onclick = () => switchTab("info");
+
+      // ===== UPDATE GAME INFO =====
+      async function updateGameInfo() {
+        if (!contract) return;
+
+        try {
+          const [participantCount, currentState, targetIsSet, hasWinner, winnerAddress] = await contract.getGameInfo();
+
+          // Update game state display
+          const stateDisplay = $("game-state");
+          stateDisplay.textContent = `Game State: ${currentState}`;
+          stateDisplay.className = "state-display";
+          if (currentState === "ACTIVE") stateDisplay.classList.add("state-active");
+          else if (currentState === "ENDED") stateDisplay.classList.add("state-ended");
+
+          // Update info section
+          $("info-state").textContent = currentState;
+          $("info-target-set").textContent = targetIsSet ? "Yes ✓" : "No";
+          $("info-participants").textContent = participantCount.toString();
+          $("info-winner").textContent = hasWinner ? short(winnerAddress) : "None";
+
+          log(`ℹ️ Game info updated: ${currentState}, ${participantCount} participants`, "info");
+        } catch (e) {
+          console.error("Failed to update game info:", e);
+        }
+      }
+
+      // ===== WALLET CONNECTION =====
+      $("btn-connect").onclick = async () => {
+        if (provider && currentAccount) {
+          // Disconnect
+          provider = signer = contract = relayer = currentAccount = null;
+          $("network-badge").textContent = "Network: —";
+          $("account-badge").textContent = "Account: —";
+          $("btn-connect").textContent = "Connect Wallet";
+          $("info-account").textContent = "—";
+          $("info-contract").textContent = "—";
+          $("info-owner").textContent = "—";
+          log("Disconnected", "info");
+          return;
+        }
+
+        try {
+          if (!window.ethereum) throw new Error("MetaMask not found");
+
+          log("🔗 Connecting to MetaMask...", "info");
+          provider = new BrowserProvider(window.ethereum);
+          await provider.send("eth_requestAccounts", []);
+
+          const net = await provider.getNetwork();
+          if (net.chainId !== 11155111n) {
+            log("⚠ Wrong network, switching to Sepolia...", "warning");
+            try {
+              await provider.send("wallet_switchEthereumChain", [{ chainId: CONFIG.CHAIN_ID_HEX }]);
+            } catch (e) {
+              log("❌ Please switch to Sepolia network manually", "error");
+              return;
+            }
+          }
+
+          signer = await provider.getSigner();
+          currentAccount = await signer.getAddress();
+          contract = new Contract(getAddress(CONFIG.CONTRACT_ADDRESS), ABI, signer);
+
+          $("network-badge").textContent = "Network: Sepolia ✓";
+          $("account-badge").textContent = `Account: ${short(currentAccount)}`;
+          $("btn-connect").textContent = "Disconnect";
+          $("info-account").textContent = short(currentAccount);
+          $("info-contract").textContent = short(CONFIG.CONTRACT_ADDRESS);
+
+          log(`✅ Connected: ${currentAccount}`, "success");
+
+          // Get owner
+          try {
+            contractOwner = await contract.owner();
+            $("info-owner").textContent = short(contractOwner);
+            const isOwner = contractOwner.toLowerCase() === currentAccount.toLowerCase();
+            log(`Owner: ${short(contractOwner)} ${isOwner ? "(You)" : ""}`, "info");
+          } catch (e) {
+            log(`⚠ Failed to get owner: ${e.message}`, "warning");
+          }
+
+          // Initialize relayer
+          log("🔐 Initializing ZAMA Relayer SDK...", "info");
+          await initSDK();
+          relayer = await createInstance({
+            ...SepoliaConfig,
+            relayerUrl: CONFIG.RELAYER_URL,
+            gatewayUrl: CONFIG.GATEWAY_URL,
+            network: window.ethereum,
+            debug: true,
+          });
+          log("✅ Relayer SDK initialized", "success");
+
+          await updateGameInfo();
+        } catch (e) {
+          log(`❌ Connection error: ${e.message}`, "error");
+        }
+      };
+
+      // ===== PLAY: SUBMIT GUESS =====
+      $("btn-submit-guess").onclick = async () => {
+        try {
+          if (!contract || !relayer) throw new Error("Connect wallet first");
+
+          const guessValue = parseInt($("input-guess").value);
+          if (isNaN(guessValue) || guessValue < 0 || guessValue > 100) {
+            throw new Error("Guess must be between 0-100");
+          }
+
+          $("guess-display").textContent = guessValue;
+          $("btn-submit-guess").disabled = true;
+          $("btn-submit-guess").textContent = "🔐 Encrypting...";
+
+          log(`🎲 Submitting guess: ${guessValue}°C`, "info");
+          console.log(`[ENCRYPT] Starting encryption for guess: ${guessValue}`);
+
+          const enc = relayer.createEncryptedInput(CONFIG.CONTRACT_ADDRESS, currentAccount);
+          enc.add32(guessValue);
+          const { handles, inputProof } = await enc.encrypt();
+
+          const guessHandle = typeof handles[0] === "string" ? handles[0] : toHex(handles[0]);
+          const proof =
+            typeof inputProof === "string"
+              ? inputProof.startsWith("0x")
+                ? inputProof
+                : "0x" + inputProof
+              : toHex(inputProof);
+
+          console.log(`[ENCRYPT] Encrypted handle: ${guessHandle}`);
+          console.log(`[ENCRYPT] Proof: ${proof.slice(0, 60)}...`);
+          log(`✅ Guess encrypted: ${short(guessHandle)}`, "success");
+
+          $("btn-submit-guess").textContent = "📤 Sending TX...";
+          console.log(`[TX] Submitting guess to contract...`);
+
+          const tx = await contract.submitGuess(guessHandle, proof);
+          console.log(`[TX] Transaction submitted: ${tx.hash}`);
+          log(`⏳ TX submitted: ${tx.hash}`, "info");
+
+          await tx.wait();
+          console.log(`[TX] Transaction confirmed!`);
+          log(`✅ Guess submitted successfully!`, "success");
+
+          // Get handle
+          const myGuessHandle = await contract.getMyGuessHandle();
+          $("guess-handle").textContent = myGuessHandle;
+          console.log(`[HANDLE] My guess handle: ${myGuessHandle}`);
+
+          $("btn-submit-guess").textContent = "✅ Submitted!";
+          setTimeout(() => {
+            $("btn-submit-guess").textContent = "🔐 Encrypt & Submit Guess";
+            $("btn-submit-guess").disabled = false;
+          }, 2000);
+
+          await updateGameInfo();
+        } catch (e) {
+          log(`❌ Submit error: ${e.message}`, "error");
+          console.error("[ERROR] Submit guess failed:", e);
+          $("btn-submit-guess").textContent = "🔐 Encrypt & Submit Guess";
+          $("btn-submit-guess").disabled = false;
+        }
+      };
+
+      // ===== PLAY: CALCULATE RESULT =====
+      $("btn-calculate").onclick = async () => {
+        try {
+          if (!contract) throw new Error("Connect wallet first");
+
+          log("⚙️ Calculating result with FHE...", "info");
+          console.log(`[FHE] Starting result calculation...`);
+          $("btn-calculate").disabled = true;
+
+          const tx = await contract.calculateResult(currentAccount);
+          console.log(`[TX] Calculate TX: ${tx.hash}`);
+          log(`⏳ TX submitted: ${tx.hash}`, "info");
+
+          await tx.wait();
+          console.log(`[FHE] Result calculated (encrypted)`);
+          log(`✅ Result calculated (encrypted)`, "success");
+
+          const categoryHandle = await contract.getMyCategoryHandle();
+          $("category-handle").textContent = categoryHandle;
+          console.log(`[HANDLE] Category handle: ${categoryHandle}`);
+          log(`📋 Category handle: ${short(categoryHandle)}`, "info");
+
+          $("btn-calculate").disabled = false;
+        } catch (e) {
+          log(`❌ Calculate error: ${e.message}`, "error");
+          console.error("[ERROR] Calculate failed:", e);
+          $("btn-calculate").disabled = false;
+        }
+      };
+
+      // ===== PLAY: DECRYPT RESULT =====
+      $("btn-decrypt").onclick = async () => {
+        try {
+          if (!contract || !relayer) throw new Error("Connect wallet first");
+
+          const categoryHandle = await contract.getMyCategoryHandle();
+          if (!categoryHandle || categoryHandle === "0x" + "0".repeat(64)) {
+            throw new Error("No result yet. Calculate first.");
+          }
+
+          log("🔓 Decrypting result with EIP-712...", "info");
+          console.log(`[DECRYPT] Starting decrypt for handle: ${categoryHandle}`);
+          $("btn-decrypt").disabled = true;
+
+          const kp = generateKeypair();
+          const startTs = Math.floor(Date.now() / 1000).toString();
+          const days = "7";
+
+          const eip = relayer.createEIP712(kp.publicKey, [CONFIG.CONTRACT_ADDRESS], startTs, days);
+
+          log("✍️ Requesting signature...", "info");
+          console.log(`[EIP712] Requesting user signature...`);
+
+          const sig = await signer.signTypedData(
+            eip.domain,
+            { UserDecryptRequestVerification: eip.types.UserDecryptRequestVerification },
+            eip.message,
+          );
+
+          console.log(`[DECRYPT] Signature obtained, decrypting...`);
+
+          const out = await relayer.userDecrypt(
+            [{ handle: categoryHandle, contractAddress: CONFIG.CONTRACT_ADDRESS }],
+            kp.privateKey,
+            kp.publicKey,
+            sig.replace("0x", ""),
+            [CONFIG.CONTRACT_ADDRESS],
+            currentAccount,
+            startTs,
+            days,
+          );
+
+          console.log(`[DECRYPT] Raw decrypt response:`, out);
+
+          const categoryValue = out[categoryHandle] ?? out[categoryHandle.toLowerCase()] ?? out[Object.keys(out)[0]];
+          const category = parseInt(categoryValue);
+
+          console.log(`[DECRYPT] Decrypted category value: ${category}`);
+
+          const resultBox = $("result-display");
+          resultBox.className = "result-box";
+
+          if (category === 0) {
+            // HOT
+            resultBox.classList.add("result-hot");
+            resultBox.innerHTML = `
+              <div class="result-icon">🔥</div>
+              <div class="result-text">HOT!</div>
+              <div class="result-subtitle">Within 5°C of target!</div>
+            `;
+            log(`✅ Result: HOT 🔥 (category ${category})`, "success");
+          } else if (category === 1) {
+            // WARM
+            resultBox.classList.add("result-warm");
+            resultBox.innerHTML = `
+              <div class="result-icon">🌡️</div>
+              <div class="result-text">WARM</div>
+              <div class="result-subtitle">Within 5-15°C of target</div>
+            `;
+            log(`✅ Result: WARM 🌡️ (category ${category})`, "success");
+          } else {
+            // VERY COLD
+            resultBox.classList.add("result-cold");
+            resultBox.innerHTML = `
+              <div class="result-icon">❄️</div>
+              <div class="result-text">VERY COLD</div>
+              <div class="result-subtitle">More than 15°C away</div>
+            `;
+            log(`✅ Result: VERY COLD ❄️ (category ${category})`, "success");
+          }
+
+          console.log(`[DECRYPT] Result displayed successfully`);
+          $("btn-decrypt").disabled = false;
+        } catch (e) {
+          log(`❌ Decrypt error: ${e.message}`, "error");
+          console.error("[ERROR] Decrypt failed:", e);
+          $("btn-decrypt").disabled = false;
+        }
+      };
+
+      // ===== OWNER: SET TARGET =====
+      $("btn-set-target").onclick = async () => {
+        try {
+          if (!contract || !relayer) throw new Error("Connect wallet first");
+
+          const targetValue = parseInt($("input-target").value);
+          if (isNaN(targetValue) || targetValue < 0 || targetValue > 100) {
+            throw new Error("Target must be between 0-100");
+          }
+
+          $("btn-set-target").disabled = true;
+          log(`🎯 Setting target: ${targetValue}°C`, "info");
+          console.log(`[ENCRYPT] Encrypting target temperature: ${targetValue}`);
+
+          const enc = relayer.createEncryptedInput(CONFIG.CONTRACT_ADDRESS, currentAccount);
+          enc.add32(targetValue);
+          const { handles, inputProof } = await enc.encrypt();
+
+          const targetHandle = typeof handles[0] === "string" ? handles[0] : toHex(handles[0]);
+          const proof =
+            typeof inputProof === "string"
+              ? inputProof.startsWith("0x")
+                ? inputProof
+                : "0x" + inputProof
+              : toHex(inputProof);
+
+          console.log(`[ENCRYPT] Target handle: ${targetHandle}`);
+          log(`✅ Target encrypted: ${short(targetHandle)}`, "success");
+
+          console.log(`[TX] Setting target temperature...`);
+          const tx = await contract.setTargetTemperature(targetHandle, proof);
+          log(`⏳ TX: ${tx.hash}`, "info");
+
+          await tx.wait();
+          console.log(`[TX] Target temperature set!`);
+          log(`✅ Target temperature set!`, "success");
+
+          // Get handle
+          const savedHandle = await contract.getTargetHandle();
+          $("target-handle").textContent = savedHandle;
+          console.log(`[HANDLE] Target handle: ${savedHandle}`);
+
+          $("btn-set-target").disabled = false;
+          await updateGameInfo();
+        } catch (e) {
+          log(`❌ Set target error: ${e.message}`, "error");
+          console.error("[ERROR] Set target failed:", e);
+          $("btn-set-target").disabled = false;
+        }
+      };
+
+      // ===== OWNER: START GAME =====
+      $("btn-start-game").onclick = async () => {
+        try {
+          if (!contract) throw new Error("Connect wallet first");
+
+          log("🚀 Starting game...", "info");
+          console.log(`[TX] Starting game...`);
+          $("btn-start-game").disabled = true;
+
+          const tx = await contract.startGame();
+          log(`⏳ TX: ${tx.hash}`, "info");
+
+          await tx.wait();
+          console.log(`[TX] Game started!`);
+          log(`✅ Game started! Players can now submit guesses.`, "success");
+
+          $("btn-start-game").disabled = false;
+          await updateGameInfo();
+        } catch (e) {
+          log(`❌ Start game error: ${e.message}`, "error");
+          console.error("[ERROR] Start game failed:", e);
+          $("btn-start-game").disabled = false;
+        }
+      };
+
+      // ===== OWNER: CALCULATE ALL =====
+      $("btn-calculate-all").onclick = async () => {
+        try {
+          if (!contract) throw new Error("Connect wallet first");
+
+          log("⚙️ Calculating all results...", "info");
+          console.log(`[FHE] Batch calculating all results...`);
+          $("btn-calculate-all").disabled = true;
+
+          const tx = await contract.calculateAllResults();
+          log(`⏳ TX: ${tx.hash}`, "info");
+
+          await tx.wait();
+          console.log(`[FHE] All results calculated!`);
+          log(`✅ All results calculated!`, "success");
+
+          $("btn-calculate-all").disabled = false;
+        } catch (e) {
+          log(`❌ Calculate all error: ${e.message}`, "error");
+          console.error("[ERROR] Calculate all failed:", e);
+          $("btn-calculate-all").disabled = false;
+        }
+      };
+
+      // ===== OWNER: END GAME =====
+      $("btn-end-game").onclick = async () => {
+        try {
+          if (!contract) throw new Error("Connect wallet first");
+
+          log("🏁 Ending game...", "info");
+          console.log(`[TX] Ending game...`);
+          $("btn-end-game").disabled = true;
+
+          const tx = await contract.endGame();
+          log(`⏳ TX: ${tx.hash}`, "info");
+
+          await tx.wait();
+          console.log(`[TX] Game ended!`);
+          log(`✅ Game ended!`, "success");
+
+          $("btn-end-game").disabled = false;
+          await updateGameInfo();
+        } catch (e) {
+          log(`❌ End game error: ${e.message}`, "error");
+          console.error("[ERROR] End game failed:", e);
+          $("btn-end-game").disabled = false;
+        }
+      };
+
+      // ===== OWNER: PUBLISH TARGET =====
+      $("btn-publish-target").onclick = async () => {
+        try {
+          if (!contract) throw new Error("Connect wallet first");
+
+          log("📢 Publishing target temperature...", "info");
+          console.log(`[TX] Making target publicly decryptable...`);
+          $("btn-publish-target").disabled = true;
+
+          const tx = await contract.publishTargetTemperature();
+          log(`⏳ TX: ${tx.hash}`, "info");
+
+          await tx.wait();
+          console.log(`[TX] Target published!`);
+          log(`✅ Target published! Now publicly decryptable.`, "success");
+
+          $("btn-publish-target").disabled = false;
+        } catch (e) {
+          log(`❌ Publish error: ${e.message}`, "error");
+          console.error("[ERROR] Publish target failed:", e);
+          $("btn-publish-target").disabled = false;
+        }
+      };
+
+      // ===== OWNER: RESET GAME =====
+      $("btn-reset-game").onclick = async () => {
+        try {
+          if (!contract) throw new Error("Connect wallet first");
+          if (!confirm("Reset game? This will clear all data.")) return;
+
+          log("🔄 Resetting game...", "info");
+          console.log(`[TX] Resetting game...`);
+          $("btn-reset-game").disabled = true;
+
+          const tx = await contract.resetGame();
+          log(`⏳ TX: ${tx.hash}`, "info");
+
+          await tx.wait();
+          console.log(`[TX] Game reset!`);
+          log(`✅ Game reset! Ready for new round.`, "success");
+
+          $("btn-reset-game").disabled = false;
+          await updateGameInfo();
+        } catch (e) {
+          log(`❌ Reset error: ${e.message}`, "error");
+          console.error("[ERROR] Reset game failed:", e);
+          $("btn-reset-game").disabled = false;
+        }
+      };
+
+      // ===== OWNER: GET USER GUESS =====
+      $("btn-get-user-guess").onclick = async () => {
+        try {
+          if (!contract) throw new Error("Connect wallet first");
+
+          const userAddr = $("input-user-address").value.trim();
+          if (!userAddr) throw new Error("Enter user address");
+
+          log(`📋 Getting guess for ${short(userAddr)}...`, "info");
+          console.log(`[QUERY] Getting guess handle for: ${userAddr}`);
+
+          const guessHandle = await contract.getGuessHandleFor(getAddress(userAddr));
+          $("owner-result").textContent = `Guess Handle: ${guessHandle}`;
+          console.log(`[HANDLE] User guess handle: ${guessHandle}`);
+          log(`✅ Guess handle retrieved`, "success");
+        } catch (e) {
+          log(`❌ Get guess error: ${e.message}`, "error");
+          console.error("[ERROR] Get guess failed:", e);
+        }
+      };
+
+      // ===== OWNER: GET USER CATEGORY =====
+      $("btn-get-user-category").onclick = async () => {
+        try {
+          if (!contract) throw new Error("Connect wallet first");
+
+          const userAddr = $("input-user-address").value.trim();
+          if (!userAddr) throw new Error("Enter user address");
+
+          log(`📊 Getting category for ${short(userAddr)}...`, "info");
+          console.log(`[QUERY] Getting category handle for: ${userAddr}`);
+
+          const categoryHandle = await contract.getCategoryHandleFor(getAddress(userAddr));
+          $("owner-result").textContent = `Category Handle: ${categoryHandle}`;
+          console.log(`[HANDLE] User category handle: ${categoryHandle}`);
+          log(`✅ Category handle retrieved`, "success");
+        } catch (e) {
+          log(`❌ Get category error: ${e.message}`, "error");
+          console.error("[ERROR] Get category failed:", e);
+        }
+      };
+
+      // ===== INFO: REFRESH =====
+      $("btn-refresh-info").onclick = async () => {
+        log("🔄 Refreshing info...", "info");
+        await updateGameInfo();
+        log("✅ Info refreshed", "success");
+      };
+
+      // ===== UTILITY =====
+      function toHex(u8) {
+        if (typeof u8 === "string") return u8;
+        return (
+          "0x" +
+          Array.from(u8)
+            .map((b) => b.toString(16).padStart(2, "0"))
+            .join("")
+        );
+      }
+
+      // ===== INIT =====
+      log("🚀 Private Temperature Guess Game initialized", "success");
+      log(`📄 Contract: ${CONFIG.CONTRACT_ADDRESS}`, "info");
+      log("🌐 Network: Sepolia Testnet", "info");
+      log("🔐 Privacy: Fully encrypted with ZAMA FHE", "success");
+      log("⚡ Ready to play!", "success");
+
+      // Auto-connect
+      if (window.ethereum) {
+        window.ethereum.on?.("accountsChanged", () => location.reload());
+        window.ethereum.on?.("chainChanged", () => location.reload());
+
+        try {
+          const accounts = await window.ethereum.request({ method: "eth_accounts" });
+          if (accounts && accounts.length) {
+            $("btn-connect").onclick();
+          }
+        } catch (e) {
+          console.error("Auto-connect failed:", e);
+        }
+      }
+    </script>
+  </body>
+</html>
